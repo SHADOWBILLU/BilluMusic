@@ -435,7 +435,7 @@ public class MusicGuiScreen extends GuiScreen {
         }
 
         Gui.drawRect(px + 1, py + 2, px + sidebarW, py + ph - 2, Theme.BG_PANEL);
-        this.fontRendererObj.drawStringWithShadow("BilluMusic 1.2.5", px + 8, py + 10, accent);
+        this.fontRendererObj.drawStringWithShadow("BilluMusic 1.2.6", px + 8, py + 10, accent);
         this.fontRendererObj.drawString(library.getAllTracks().size() + " tracks", px + 10, py + ph - 22, Theme.TEXT_DIM);
 
         // Active page indicator pill
@@ -547,7 +547,7 @@ public class MusicGuiScreen extends GuiScreen {
         int ax = contentX;
         int ay = contentY + 2;
 
-        ResourceLocation artLoc = (cur != null && !cur.isStream()) ? artwork.getArtwork(cur) : null;
+        ResourceLocation artLoc = (cur != null && !cur.isStream() && artwork != null && !artwork.isShuttingDown()) ? artwork.getArtwork(cur) : null;
         if (artLoc != null) {
             GlStateManager.color(1f, 1f, 1f, 1f);
             this.mc.getTextureManager().bindTexture(artLoc);

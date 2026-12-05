@@ -6,17 +6,20 @@ import java.io.FileReader;
 
 /**
  * Fast, zero-dependency Linux/Android process-lifecycle checker.
- * Detects when Zalith Launcher 2 (or its parent launcher process) is closed or swiped away
- * from Android background recents by watching /proc/self/status PPid changes and /proc/<ppid>.
+ * Detects when Zalith Launcher 2 (or its parent launcher process) exits or reparents.
+ * Safely checks /proc/<ppid> visibility at startup so Android 16 hidepid restrictions
+ * never cause false-positive shutdowns.
  */
 public class ZalithProcessChecker {
     private final int initialPpid;
     private final boolean linuxProcAvailable;
+    private final boolean parentProcVisibleAtStart;
 
     public ZalithProcessChecker() {
         File procSelf = new File("/proc/self/status");
         this.linuxProcAvailable = procSelf.isFile();
         this.initialPpid = linuxProcAvailable ? readCurrentPpid() : -1;
+        this.parentProcVisibleAtStart = (initialPpid > 1) && new File("/proc/" + initialPpid).exists();
     }
 
     public int getInitialPpid() {
@@ -28,8 +31,9 @@ public class ZalithProcessChecker {
      */
     public boolean isParentGone() {
         if (!linuxProcAvailable || initialPpid <= 1) return false;
-        File parentDir = new File("/proc/" + initialPpid);
-        if (!parentDir.exists()) return true;
+        if (parentProcVisibleAtStart && !new File("/proc/" + initialPpid).exists()) {
+            return true;
+        }
         int nowPpid = readCurrentPpid();
         return (nowPpid > 0 && nowPpid != initialPpid);
     }

@@ -215,7 +215,7 @@ public class MusicHudRenderer {
 
     private void drawArtOrEqualizer(GuiGraphicsExtractor g, Track track, boolean useBridge,
                                     int x, int y, int size, boolean isPlaying, int accent, int accent2) {
-        Identifier artId = (!useBridge && track != null && !track.isStream()) ? artwork.getArtwork(track) : null;
+        Identifier artId = (!useBridge && track != null && !track.isStream() && artwork != null && !artwork.isShuttingDown()) ? artwork.getArtwork(track) : null;
         if (artId != null) {
             g.blit(RenderPipelines.GUI_TEXTURED, artId, x, y, 0, 0, size, size, size, size);
             return;

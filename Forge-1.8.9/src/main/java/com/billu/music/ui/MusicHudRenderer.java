@@ -225,7 +225,7 @@ public class MusicHudRenderer {
 
     private void drawArtOrEqualizer(Minecraft mc, Track track, boolean useBridge,
                                     int x, int y, int size, boolean isPlaying, int accent, int accent2) {
-        ResourceLocation artLoc = (!useBridge && track != null) ? artwork.getArtwork(track) : null;
+        ResourceLocation artLoc = (!useBridge && track != null && artwork != null && !artwork.isShuttingDown()) ? artwork.getArtwork(track) : null;
         if (artLoc != null) {
             GlStateManager.color(1.0f, 1.0f, 1.0f, 1.0f);
             mc.getTextureManager().bindTexture(artLoc);

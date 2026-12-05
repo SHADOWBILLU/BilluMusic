@@ -39,7 +39,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public class BilluMusicMod {
     public static final String MODID = "billumusic";
     public static final String NAME = "BilluMusic";
-    public static final String VERSION = "1.2.5";
+    public static final String VERSION = "1.2.6";
 
     private BilluMusicConfig config;
     private LibraryManager library;

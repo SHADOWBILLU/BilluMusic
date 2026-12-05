@@ -21,11 +21,13 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 
 /**
  * Bounded 16-entry LRU GPU album artwork cache for Minecraft 26.2.
  * Decodes PNG and JPEG covers off-thread via LWJGL 3 STBImage (zero AWT, 100% Android safe)
  * and uploads into Blaze3D DynamicTexture on the render thread.
+ * Safely guards against terminated executors so rendering never throws RejectedExecutionException.
  */
 public class ArtworkManager {
     private static final int MAX_CACHED_TEXTURES = 16;
@@ -36,17 +38,43 @@ public class ArtworkManager {
     private final Set<String> failedHashes = new HashSet<>();
     private final ConcurrentLinkedQueue<PendingUpload> pendingUploads = new ConcurrentLinkedQueue<>();
 
-    private final ExecutorService decoderPool = Executors.newSingleThreadExecutor(r -> {
-        Thread t = new Thread(r, "BilluMusic-Artwork");
-        t.setDaemon(true);
-        t.setPriority(Thread.MIN_PRIORITY + 1);
-        return t;
-    });
+    private final Object poolLock = new Object();
+    private volatile boolean shuttingDown = false;
+    private volatile ExecutorService decoderPool = newDecoderPool();
+
+    private static ExecutorService newDecoderPool() {
+        return Executors.newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, "BilluMusic-Artwork");
+            t.setDaemon(true);
+            t.setPriority(Thread.MIN_PRIORITY + 1);
+            return t;
+        });
+    }
+
+    private ExecutorService getOrRecreatePool() {
+        if (shuttingDown) return null;
+        ExecutorService pool = decoderPool;
+        if (pool == null || pool.isShutdown() || pool.isTerminated()) {
+            synchronized (poolLock) {
+                if (shuttingDown) return null;
+                pool = decoderPool;
+                if (pool == null || pool.isShutdown() || pool.isTerminated()) {
+                    pool = newDecoderPool();
+                    decoderPool = pool;
+                }
+            }
+        }
+        return pool;
+    }
+
+    public boolean isShuttingDown() {
+        return shuttingDown;
+    }
 
     private record PendingUpload(String hash, NativeImage image) {}
 
     public Identifier getArtwork(final Track track) {
-        if (track == null || track.artworkHash == null) return null;
+        if (shuttingDown || track == null || track.artworkHash == null) return null;
         final String hash = track.artworkHash;
 
         synchronized (gpuCache) {
@@ -56,24 +84,45 @@ public class ArtworkManager {
             inFlight.add(hash);
         }
 
+        ExecutorService pool = getOrRecreatePool();
+        if (pool == null) {
+            clearInFlight(hash);
+            return null;
+        }
+
         final File audioFile = track.toFile();
-        decoderPool.submit(() -> {
-            try {
-                byte[] raw = AudioTagParser.extractArtworkBytes(audioFile);
-                if (raw == null || raw.length < 64) {
-                    markFailed(hash);
+        try {
+            pool.submit(() -> {
+                if (shuttingDown) {
+                    clearInFlight(hash);
                     return;
                 }
-                NativeImage scaled = decodeAndScaleStb(raw, ART_SIZE);
-                if (scaled == null) {
+                try {
+                    byte[] raw = AudioTagParser.extractArtworkBytes(audioFile);
+                    if (raw == null || raw.length < 64) {
+                        markFailed(hash);
+                        return;
+                    }
+                    NativeImage scaled = decodeAndScaleStb(raw, ART_SIZE);
+                    if (scaled == null) {
+                        markFailed(hash);
+                        return;
+                    }
+                    if (shuttingDown) {
+                        try { scaled.close(); } catch (Throwable ignored) {}
+                        clearInFlight(hash);
+                        return;
+                    }
+                    pendingUploads.offer(new PendingUpload(hash, scaled));
+                } catch (Throwable ignored) {
                     markFailed(hash);
-                    return;
                 }
-                pendingUploads.offer(new PendingUpload(hash, scaled));
-            } catch (Throwable ignored) {
-                markFailed(hash);
-            }
-        });
+            });
+        } catch (RejectedExecutionException ignored) {
+            clearInFlight(hash);
+        } catch (Throwable ignored) {
+            clearInFlight(hash);
+        }
         return null;
     }
 
@@ -114,10 +163,10 @@ public class ArtworkManager {
     }
 
     public void processPendingUploads(Minecraft mc) {
-        if (mc == null || mc.getTextureManager() == null) return;
+        if (shuttingDown || mc == null || mc.getTextureManager() == null) return;
         PendingUpload item;
         int uploaded = 0;
-        while (uploaded < 2 && (item = pendingUploads.poll()) != null) {
+        while (!shuttingDown && uploaded < 2 && (item = pendingUploads.poll()) != null) {
             uploaded++;
             try {
                 Identifier id = Identifier.fromNamespaceAndPath("billumusic", "art_" + Math.abs(item.hash().hashCode()));
@@ -142,6 +191,12 @@ public class ArtworkManager {
         }
     }
 
+    private void clearInFlight(String hash) {
+        synchronized (gpuCache) {
+            inFlight.remove(hash);
+        }
+    }
+
     private void markFailed(String hash) {
         synchronized (gpuCache) {
             inFlight.remove(hash);
@@ -150,7 +205,12 @@ public class ArtworkManager {
     }
 
     public void shutdown(Minecraft mc) {
-        decoderPool.shutdownNow();
+        shuttingDown = true;
+        synchronized (poolLock) {
+            if (decoderPool != null) {
+                decoderPool.shutdownNow();
+            }
+        }
         PendingUpload item;
         while ((item = pendingUploads.poll()) != null) {
             try { item.image().close(); } catch (Throwable ignored) {}

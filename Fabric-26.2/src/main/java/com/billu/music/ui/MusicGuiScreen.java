@@ -389,7 +389,7 @@ public class MusicGuiScreen extends Screen {
         }
 
         g.fill(px + 1, py + 2, px + sidebarW, py + ph - 2, Theme.BG_PANEL);
-        g.text(this.font, "BilluMusic 1.2.5", px + 8, py + 10, accent, true);
+        g.text(this.font, "BilluMusic 1.2.6", px + 8, py + 10, accent, true);
         g.text(this.font, library.getAllTracks().size() + " tracks", px + 10, py + ph - 22, Theme.TEXT_DIM, false);
         g.fill(px + 2, py + 28 + page * 22, px + 5, py + 47 + page * 22, accent2);
 
@@ -478,7 +478,7 @@ public class MusicGuiScreen extends Screen {
         int ax = contentX;
         int ay = contentY + 2;
 
-        Identifier artId = (cur != null && !cur.isStream()) ? artwork.getArtwork(cur) : null;
+        Identifier artId = (cur != null && !cur.isStream() && artwork != null && !artwork.isShuttingDown()) ? artwork.getArtwork(cur) : null;
         if (artId != null) {
             g.blit(RenderPipelines.GUI_TEXTURED, artId, ax, ay, 0, 0, artSize, artSize, artSize, artSize);
         } else {

@@ -31,7 +31,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 public class BilluMusicClientMod implements ClientModInitializer {
     public static final String MODID = "billumusic";
-    public static final String VERSION = "1.2.5";
+    public static final String VERSION = "1.2.6";
     private static final Logger LOG = LoggerFactory.getLogger("BilluMusic");
 
     private BilluMusicConfig config;
