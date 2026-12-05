@@ -1,0 +1,13 @@
+[
+  {
+    "modid": "${modid}",
+    "name": "BilluMusic",
+    "description": "Cross-platform OpenAL music player for Forge 1.8.9 with MP3/WAV/FLAC/OGG streaming, album artwork, playlists, and a Lunar-style customizable HUD. Built for Zalith Launcher 2 and Desktop.",
+    "version": "${version}",
+    "mcversion": "${mcversion}",
+    "url": "https://github.com/SHADOWBILLU",
+    "logoFile": "assets/billumusic/icon.png",
+    "authorList": ["Billu"],
+    "credits": "LWJGL OpenAL, JLayer, jFLAC, JOrbis"
+  }
+]

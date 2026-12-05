@@ -1,0 +1,12 @@
+{
+  "key.category.billumusic.controls": "BilluMusic",
+  "key.billumusic.open_gui": "Open BilluMusic GUI",
+  "key.billumusic.play_pause": "Play / Pause",
+  "key.billumusic.next": "Next Song",
+  "key.billumusic.prev": "Previous Song",
+  "key.billumusic.vol_up": "Volume Up",
+  "key.billumusic.vol_down": "Volume Down",
+  "key.billumusic.toggle_hud": "Toggle Music HUD",
+  "key.billumusic.shuffle": "Toggle Shuffle",
+  "key.billumusic.repeat": "Cycle Repeat Mode"
+}

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "id": "billumusic",
+  "version": "${version}",
+  "name": "BilluMusic",
+  "description": "Mobile-native OpenAL music player for Minecraft 26.2 with lossless FLAC/WAV, MP3, OGG, online radio streams, album artwork, playlists, and a Lunar-style Blaze3D HUD.",
+  "authors": ["Billu"],
+  "license": "MIT",
+  "icon": "assets/billumusic/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "com.billu.music.fabric.BilluMusicClientMod"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=${loader_version}",
+    "fabric-api": "*",
+    "minecraft": "${minecraft_version}",
+    "java": ">=25"
+  }
+}

@@ -1,0 +1,7 @@
+.gradle/
+**/build/
+**/.gradle/
+*.iml
+.idea/
+.DS_Store
+BilluMusic-Builds/
